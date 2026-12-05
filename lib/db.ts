@@ -15,7 +15,12 @@ function createClient() {
     );
   }
   const isLocal = /localhost|127\.0\.0\.1/.test(url);
-  return postgres(url, {
+  // Neon menambahkan ?channel_binding=require di connection string-nya. Driver
+  // `postgres` akan meneruskannya ke server sebagai setting tak dikenal (error),
+  // jadi parameter itu dibuang dulu.
+  const clean = new URL(url);
+  clean.searchParams.delete("channel_binding");
+  return postgres(clean.toString(), {
     ssl: isLocal ? false : "require",
     max: 5,
     idle_timeout: 20,
