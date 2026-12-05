@@ -16,7 +16,7 @@ export default function ResetTokenButton({ id }: { id: number }) {
         style={{ display: "inline" }}
       >
         <input type="hidden" name="id" value={id} />
-        <button className="ghost" disabled={pending} style={{ padding: ".3rem .7rem", fontSize: ".8rem" }}>
+        <button className="ghost sm" disabled={pending}>
           Reset token
         </button>
       </form>

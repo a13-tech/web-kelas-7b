@@ -3,7 +3,7 @@ import { addPortfolioAction } from "@/app/actions";
 export default function PortfolioForm({ scope }: { scope: "kelas" | "pribadi" }) {
   return (
     <details className="card">
-      <summary>+ Tambah karya {scope === "kelas" ? "kelas" : "ke portofolio saya"}</summary>
+      <summary>Tambah karya {scope === "kelas" ? "kelas" : "ke portofolio saya"}</summary>
       <form action={addPortfolioAction} className="stack">
         <input type="hidden" name="scope" value={scope} />
         <label>
@@ -28,7 +28,7 @@ export default function PortfolioForm({ scope }: { scope: "kelas" | "pribadi" })
             <input name="date" type="date" />
           </label>
         </div>
-        <div><button>Simpan</button></div>
+        <div><button>Simpan karya</button></div>
       </form>
     </details>
   );

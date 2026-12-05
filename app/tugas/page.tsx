@@ -18,12 +18,13 @@ type Task = {
 };
 
 function DeadlineBadge({ d }: { d: Date | null }) {
-  if (!d) return <span className="badge gray">Tanpa deadline</span>;
+  if (!d) return <span className="tag">Tanpa deadline</span>;
   const n = sisaHari(d);
-  if (n < 0) return <span className="badge gray">Lewat {tanggal(d)}</span>;
-  if (n === 0) return <span className="badge red">Hari ini!</span>;
-  if (n <= 2) return <span className="badge red">{n} hari lagi</span>;
-  return <span className="badge green">{tanggal(d)} · {n} hari lagi</span>;
+  if (n < 0) return <span className="tag">Lewat · {tanggal(d)}</span>;
+  if (n === 0) return <span className="tag coral">Hari ini</span>;
+  if (n === 1) return <span className="tag coral">Besok · {tanggal(d)}</span>;
+  if (n <= 3) return <span className="tag solid">{n} hari lagi · {tanggal(d)}</span>;
+  return <span className="tag blue">{n} hari lagi · {tanggal(d)}</span>;
 }
 
 export default async function TugasPage({
@@ -47,13 +48,16 @@ export default async function TugasPage({
   return (
     <>
       <div className="page-head">
-        <h1>Tugas</h1>
-        <p className="muted">Dicatat oleh koordinator tiap mapel. Urut dari deadline terdekat.</p>
+        <span className="label">Tugas · {tasks.length} {showOld ? "total" : "aktif"}</span>
+        <h1 className="title">
+          Semua tugas, <em>satu tempat.</em>
+        </h1>
+        <p className="lead">Dicatat koordinator tiap mapel. Urut dari deadline paling dekat.</p>
       </div>
 
       {writable && (
-        <details className="card" open={false}>
-          <summary>+ Catat tugas baru</summary>
+        <details className="card">
+          <summary>Catat tugas baru</summary>
           <form action={addTaskAction} className="stack">
             <label>
               Judul tugas
@@ -78,52 +82,50 @@ export default async function TugasPage({
         </details>
       )}
 
-      <div className="row" style={{ marginBottom: "1rem", alignItems: "center" }}>
-        <div style={{ display: "flex", gap: ".4rem", flexWrap: "wrap", flex: "1 1 auto" }}>
-          <a href={`/tugas${showOld ? "?lama=1" : ""}`} className={`badge ${!mapel ? "" : "gray"}`}>Semua</a>
+      <div className="row" style={{ margin: "1.5rem 0 1rem", alignItems: "center" }}>
+        <div className="chips" style={{ flex: "1 1 auto" }}>
+          <a href={`/tugas${showOld ? "?lama=1" : ""}`} className={`tag ${!mapel ? "solid" : ""}`}>Semua</a>
           {mapelList.map((m) => (
             <a
               key={m.mapel}
               href={`/tugas?mapel=${encodeURIComponent(m.mapel)}${showOld ? "&lama=1" : ""}`}
-              className={`badge ${mapel === m.mapel ? "" : "gray"}`}
+              className={`tag ${mapel === m.mapel ? "solid" : ""}`}
             >
               {m.mapel}
             </a>
           ))}
         </div>
-        <a className="small" style={{ flex: "0 0 auto" }}
+        <a className="mono small" style={{ flex: "0 0 auto", fontSize: ".75rem" }}
            href={`/tugas?${new URLSearchParams({ ...(mapel ? { mapel } : {}), ...(showOld ? {} : { lama: "1" }) })}`}>
           {showOld ? "Sembunyikan yang sudah lewat" : "Tampilkan yang sudah lewat"}
         </a>
       </div>
 
-      <div className="card">
-        {tasks.length === 0 ? (
-          <p className="muted">Belum ada tugas. Asik! 🎉</p>
-        ) : (
-          <ul className="list">
-            {tasks.map((t) => (
-              <li key={t.id}>
-                <div className="item-head">
-                  <div>
-                    <span className="badge">{t.mapel}</span>{" "}
-                    <DeadlineBadge d={t.deadline} />
-                    <h3 style={{ marginTop: ".35rem" }}>{t.title}</h3>
-                    {t.description && <p style={{ whiteSpace: "pre-wrap" }}>{t.description}</p>}
-                    <p className="small muted">Dicatat oleh {t.author ?? "anggota terhapus"}</p>
-                  </div>
-                  {(me.role === "admin" || me.role === "sekretaris" || (writable && t.created_by === me.id)) && (
-                    <form action={deleteTaskAction}>
-                      <input type="hidden" name="id" value={t.id} />
-                      <ConfirmButton message="Hapus tugas ini?">Hapus</ConfirmButton>
-                    </form>
-                  )}
+      {tasks.length === 0 ? (
+        <div className="card"><p className="empty">Belum ada tugas. Asik.</p></div>
+      ) : (
+        <ul className="list" style={{ gap: ".7rem" }}>
+          {tasks.map((t) => (
+            <li key={t.id} className="task">
+              <div className="task-top">
+                <div className="chips">
+                  <span className="tag blue">{t.mapel}</span>
+                  <DeadlineBadge d={t.deadline} />
                 </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+                {(me.role === "admin" || me.role === "sekretaris" || (writable && t.created_by === me.id)) && (
+                  <form action={deleteTaskAction}>
+                    <input type="hidden" name="id" value={t.id} />
+                    <ConfirmButton message="Hapus tugas ini?">Hapus</ConfirmButton>
+                  </form>
+                )}
+              </div>
+              <h3>{t.title}</h3>
+              {t.description && <p className="desc">{t.description}</p>}
+              <p className="mono muted" style={{ fontSize: ".72rem", margin: 0 }}>dicatat oleh {t.author ?? "anggota terhapus"}</p>
+            </li>
+          ))}
+        </ul>
+      )}
     </>
   );
 }

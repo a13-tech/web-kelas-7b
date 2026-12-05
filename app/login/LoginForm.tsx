@@ -16,10 +16,10 @@ export default function LoginForm() {
           autoComplete="off"
           autoCapitalize="characters"
           required
-          style={{ fontFamily: "ui-monospace, monospace", letterSpacing: ".05em" }}
+          style={{ fontFamily: "var(--mono)", letterSpacing: ".1em", fontSize: "1.1rem", textAlign: "center" }}
         />
       </label>
-      <button disabled={pending}>{pending ? "Mengecek..." : "Masuk"}</button>
+      <button disabled={pending} style={{ justifyContent: "center" }}>{pending ? "Mengecek..." : "Masuk"}</button>
     </form>
   );
 }

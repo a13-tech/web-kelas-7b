@@ -11,7 +11,7 @@ export default function SetupForm() {
     return (
       <>
         <TokenResult name={state.name} token={state.token} />
-        <Link className="btn" href="/login">Lanjut ke halaman masuk</Link>
+        <Link className="pill" href="/login">Lanjut ke halaman masuk</Link>
       </>
     );
   }

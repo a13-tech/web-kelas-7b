@@ -3,80 +3,156 @@ import { redirect } from "next/navigation";
 import { getCurrentMember } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { ROLES } from "@/lib/roles";
-import { rupiah, sisaHari, tanggal } from "@/lib/format";
-import { kasSummary } from "@/lib/kas";
+import { rupiah, sisaHari } from "@/lib/format";
+import { kasSummary, saldoHistory } from "@/lib/kas";
+import SaldoChart from "@/components/SaldoChart";
+import WeekTimeline from "@/components/WeekTimeline";
 
 export const dynamic = "force-dynamic";
 
-export default async function Home({
-  searchParams,
-}: {
-  searchParams: Promise<{ error?: string }>;
-}) {
+
+function Stat({ value, label }: { value: React.ReactNode; label: string }) {
+  return (
+    <div className="hero-stat">
+      <div className="stat">{value}</div>
+      <div className="label">{label}</div>
+    </div>
+  );
+}
+
+function initials(s: string) {
+  const w = s.replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter(Boolean);
+  return (w.length > 1 ? w[0][0] + w[1][0] : (w[0] ?? "?").slice(0, 2)).toUpperCase();
+}
+
+function shortRupiah(n: number) {
+  if (Math.abs(n) >= 1_000_000) return `${(n / 1_000_000).toLocaleString("id-ID", { maximumFractionDigits: 1 })}jt`;
+  if (Math.abs(n) >= 1_000) return `${Math.round(n / 1000).toLocaleString("id-ID")}rb`;
+  return n.toLocaleString("id-ID");
+}
+
+export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const db = await sql();
   const me = await getCurrentMember();
   const { error } = await searchParams;
 
+  const [c] = await db<{ members: number; works: number; active: number; mapel: number }[]>`
+    SELECT (SELECT count(*) FROM members)::int AS members,
+           (SELECT count(*) FROM portfolio_items)::int AS works,
+           (SELECT count(*) FROM tasks WHERE deadline >= (now() AT TIME ZONE 'Asia/Jakarta')::date)::int AS active,
+           (SELECT count(DISTINCT mapel) FROM tasks)::int AS mapel`;
+
   if (!me) {
-    const [{ count }] = await db<{ count: number }[]>`SELECT count(*)::int AS count FROM members`;
-    if (count === 0) redirect("/setup");
+    if (c.members === 0) redirect("/setup");
     return (
-      <div className="hero">
-        <h1>Selamat datang di Kelas 7B 👋</h1>
-        <p className="muted">Tempat catat tugas, kas kelas, dan pamer karya bareng-bareng.</p>
-        <div className="row" style={{ justifyContent: "center", marginTop: "1.25rem" }}>
-          <Link className="btn" href="/login" style={{ flex: "0 0 auto" }}>Masuk pakai token</Link>
-          <Link className="btn ghost" href="/portofolio" style={{ flex: "0 0 auto" }}>Lihat portofolio</Link>
+      <section className="hero">
+        <div className="hero-side left">
+          <Stat value={c.members} label="Anggota kelas" />
+          <Stat value={c.works} label="Karya tercatat" />
         </div>
-      </div>
+        <div className="hero-center">
+          <h1 className="display">
+            Satu kelas, <em>satu</em>
+            <br />
+            <em>catatan</em> bersama.
+          </h1>
+          <p className="lead">
+            Tugas dari koordinator, buku kas yang bisa dicek semua orang, dan etalase karya anak 7B.
+          </p>
+          <div className="actions">
+            <Link className="pill" href="/login">Masuk pakai token</Link>
+            <Link className="pill ghost" href="/portofolio">Lihat portofolio</Link>
+          </div>
+        </div>
+        <div className="hero-side right">
+          <Stat value={c.active} label="Tugas aktif" />
+          <Stat value={c.mapel} label="Mapel tercatat" />
+        </div>
+      </section>
     );
   }
 
   const tasks = await db<{ id: number; title: string; mapel: string; deadline: Date }[]>`
     SELECT id, title, mapel, deadline FROM tasks
-    WHERE deadline >= (now() AT TIME ZONE 'Asia/Jakarta')::date
-    ORDER BY deadline ASC LIMIT 5`;
-  const { saldo } = await kasSummary();
+    WHERE deadline >= (now() AT TIME ZONE 'Asia/Jakarta')::date ORDER BY deadline ASC LIMIT 5`;
+  const week = await db<{ mapel: string; deadline: Date }[]>`
+    SELECT mapel, deadline FROM tasks
+    WHERE deadline >= (now() AT TIME ZONE 'Asia/Jakarta')::date AND deadline < (now() AT TIME ZONE 'Asia/Jakarta')::date + 7`;
+  const { saldo, masuk, keluar } = await kasSummary();
+  const history = await saldoHistory();
+  const first = me.name.split(" ")[0];
 
   return (
     <>
       {error === "akses" && <div className="alert err">Kamu tidak punya izin untuk halaman itu.</div>}
-      <div className="page-head">
-        <h1>Halo, {me.name.split(" ")[0]}!</h1>
-        <p className="muted">
-          Kamu masuk sebagai <b>{ROLES[me.role]}</b>
-          {me.mapel ? ` (${me.mapel})` : ""}.
-        </p>
-      </div>
-      <div className="grid grid-2">
+      <section className="hero">
+        <div className="hero-side left">
+          <Stat value={c.active} label="Tugas aktif" />
+          <Stat value={week.length} label="Deadline 7 hari" />
+        </div>
+        <div className="hero-center">
+          <h1 className="display">
+            Halo, <em>{first}</em>.
+          </h1>
+          <p className="lead">
+            Kamu masuk sebagai {ROLES[me.role]}
+            {me.mapel ? ` ${me.mapel}` : ""}. Ini ringkasan kelas hari ini.
+          </p>
+          <div className="actions">
+            <Link className="pill" href="/tugas">Lihat tugas</Link>
+            <Link className="pill ghost" href="/kas">Buka buku kas</Link>
+          </div>
+        </div>
+        <div className="hero-side right">
+          <Stat value={shortRupiah(saldo)} label="Saldo kas" />
+          <Stat value={c.members} label="Anggota" />
+        </div>
+      </section>
+
+      <div className="grid grid-3">
         <div className="card">
-          <h2>Deadline terdekat</h2>
+          <div className="card-label">Deadline terdekat</div>
           {tasks.length === 0 ? (
-            <p className="muted">Tidak ada tugas yang menunggu.</p>
+            <p className="empty">Tidak ada tugas yang menunggu.</p>
           ) : (
             <ul className="list">
               {tasks.map((t) => {
                 const n = sisaHari(t.deadline);
                 return (
-                  <li key={t.id}>
-                    <span className="badge">{t.mapel}</span>{" "}
-                    <span className={`badge ${n <= 2 ? "red" : "green"}`}>
-                      {n === 0 ? "Hari ini" : `${n} hari lagi`}
+                  <li key={t.id} className="row-item">
+                    <div className="avatar" style={{ width: 32, height: 32, fontSize: ".62rem" }}>
+                      {initials(t.mapel)}
+                    </div>
+                    <div className="grow">
+                      <div className="t" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.title}</div>
+                      <div className="s">{t.mapel}</div>
+                    </div>
+                    <span className={`tag ${n <= 1 ? "coral" : n <= 3 ? "solid" : "blue"}`}>
+                      {n === 0 ? "Hari ini" : n === 1 ? "Besok" : `${n} hari`}
                     </span>
-                    <div style={{ fontWeight: 600, marginTop: ".2rem" }}>{t.title}</div>
-                    <div className="small muted">{tanggal(t.deadline)}</div>
                   </li>
                 );
               })}
             </ul>
           )}
-          <Link href="/tugas">Lihat semua tugas →</Link>
         </div>
+
+        <div className="card glow">
+          <div className="card-label">Saldo kas</div>
+          <div style={{ display: "flex", alignItems: "baseline", gap: ".6rem", flexWrap: "wrap" }}>
+            <span className="stat" style={{ fontSize: "clamp(2.4rem, 5vw, 3.4rem)" }}>{rupiah(saldo)}</span>
+          </div>
+          <div className="stat-sub" style={{ marginTop: ".4rem" }}>
+            <span className="accent" style={{ fontStyle: "normal" }}>+{shortRupiah(masuk)}</span> masuk ·{" "}
+            <span style={{ color: "var(--coral)" }}>−{shortRupiah(keluar)}</span> keluar
+          </div>
+          <SaldoChart points={history} />
+        </div>
+
         <div className="card">
-          <h2>Kas kelas</h2>
-          <p className="muted small">Saldo sekarang</p>
-          <div className="stat" style={{ marginBottom: ".75rem" }}>{rupiah(saldo)}</div>
-          <Link href="/kas">Lihat buku kas →</Link>
+          <div className="card-label">7 hari ke depan</div>
+          <WeekTimeline tasks={week} />
+          <p className="tl-legend">Kolom biru pertama = hari ini. Kotak biru = ada deadline.</p>
         </div>
       </div>
     </>

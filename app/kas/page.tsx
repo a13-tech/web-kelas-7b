@@ -2,7 +2,8 @@ import { requireMember } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { can } from "@/lib/roles";
 import { rupiah, tanggal } from "@/lib/format";
-import { kasSummary } from "@/lib/kas";
+import { kasSummary, saldoHistory } from "@/lib/kas";
+import SaldoChart from "@/components/SaldoChart";
 import { addKasAction, deleteKasAction } from "../actions";
 import ConfirmButton from "@/components/ConfirmButton";
 
@@ -22,6 +23,7 @@ export default async function KasPage() {
   const me = await requireMember();
   const db = await sql();
   const { masuk, keluar, saldo } = await kasSummary();
+  const history = await saldoHistory();
   const entries = await db<Entry[]>`
     SELECT k.id, k.kind, k.amount::text, k.description, k.date,
            mm.name AS member_name, a.name AS author
@@ -37,30 +39,34 @@ export default async function KasPage() {
   return (
     <>
       <div className="page-head">
-        <h1>Buku Kas</h1>
-        <p className="muted">
-          Semua anggota bisa lihat. Yang bisa nulis cuma bendahara, jadi semua tercatat rapi dan transparan.
-        </p>
+        <span className="label">Buku kas · {entries.length} transaksi</span>
+        <h1 className="title">
+          Uang kelas, <em>terang-terangan.</em>
+        </h1>
+        <p className="lead">Semua anggota bisa lihat. Yang bisa nulis cuma bendahara, jadi tiap rupiah ada jejaknya.</p>
       </div>
 
-      <div className="grid grid-3" style={{ marginBottom: "1rem" }}>
-        <div className="card" style={{ marginBottom: 0 }}>
-          <p className="muted small">Saldo sekarang</p>
-          <div className="stat">{rupiah(saldo)}</div>
+      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", marginBottom: "1rem" }}>
+        <div className="card glow">
+          <div className="card-label">Saldo sekarang</div>
+          <div className="stat" style={{ fontSize: "clamp(2.6rem, 6vw, 3.8rem)" }}>{rupiah(saldo)}</div>
+          <SaldoChart points={history} />
         </div>
-        <div className="card" style={{ marginBottom: 0 }}>
-          <p className="muted small">Total masuk</p>
-          <div className="stat green">{rupiah(masuk)}</div>
-        </div>
-        <div className="card" style={{ marginBottom: 0 }}>
-          <p className="muted small">Total keluar</p>
-          <div className="stat red">{rupiah(keluar)}</div>
+        <div className="grid" style={{ gridTemplateColumns: "1fr", gap: "1rem" }}>
+          <div className="card">
+            <div className="label">Total masuk</div>
+            <div className="stat blue" style={{ marginTop: ".5rem" }}>{rupiah(masuk)}</div>
+          </div>
+          <div className="card">
+            <div className="label">Total keluar</div>
+            <div className="stat coral" style={{ marginTop: ".5rem" }}>{rupiah(keluar)}</div>
+          </div>
         </div>
       </div>
 
       {writable && (
         <details className="card">
-          <summary>+ Catat transaksi</summary>
+          <summary>Catat transaksi</summary>
           <form action={addKasAction} className="stack">
             <div className="row">
               <label>
@@ -100,9 +106,9 @@ export default async function KasPage() {
       )}
 
       <div className="card">
-        <h2>Riwayat transaksi</h2>
+        <div className="card-label">Riwayat transaksi</div>
         {entries.length === 0 ? (
-          <p className="muted">Belum ada transaksi.</p>
+          <p className="empty">Belum ada transaksi.</p>
         ) : (
           <div className="table-wrap">
             <table>
@@ -116,11 +122,11 @@ export default async function KasPage() {
               <tbody>
                 {entries.map((e) => (
                   <tr key={e.id}>
-                    <td style={{ whiteSpace: "nowrap" }}>{tanggal(e.date)}</td>
+                    <td className="date">{tanggal(e.date)}</td>
                     <td>
                       {e.description}
                       {e.member_name && <span className="muted"> · {e.member_name}</span>}
-                      <div className="small muted">dicatat {e.author ?? "-"}</div>
+                      <div className="mono muted" style={{ fontSize: ".7rem" }}>dicatat {e.author ?? "-"}</div>
                       {writable && (
                         <form action={deleteKasAction} style={{ marginTop: ".3rem" }}>
                           <input type="hidden" name="id" value={e.id} />
@@ -128,7 +134,7 @@ export default async function KasPage() {
                         </form>
                       )}
                     </td>
-                    <td className="num" style={{ color: e.kind === "masuk" ? "var(--green)" : "var(--red)", fontWeight: 700 }}>
+                    <td className="num amount" style={{ color: e.kind === "masuk" ? "var(--blue-hi)" : "var(--coral)" }}>
                       {e.kind === "masuk" ? "+" : "−"}{rupiah(e.amount)}
                     </td>
                   </tr>

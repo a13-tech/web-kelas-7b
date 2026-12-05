@@ -21,22 +21,21 @@ export default async function AdminPage() {
   return (
     <>
       <div className="page-head">
-        <h1>Admin: anggota & token</h1>
-        <p className="muted">
-          {members.length} anggota terdaftar. Token dibuat otomatis dan cuma tampil sekali.
-        </p>
+        <span className="label">Admin · {members.length} anggota</span>
+        <h1 className="title">Anggota & <em>token.</em></h1>
+        <p className="lead">Token dibuat otomatis dan cuma tampil sekali. Kalau ada yang lupa, reset saja.</p>
       </div>
 
       <div className="card">
-        <h2>Tambah anggota</h2>
+        <div className="card-label">Tambah anggota</div>
         <AddMemberForm />
       </div>
 
       <div className="card">
-        <h2>Daftar anggota</h2>
-        <ul className="list">
+        <div className="card-label">Daftar anggota</div>
+        <ul className="list" style={{ gap: ".7rem" }}>
           {members.map((m) => (
-            <li key={m.id}>
+            <li key={m.id} className="task">
               <form action={updateMemberAction} className="row">
                 <input type="hidden" name="id" value={m.id} />
                 <label>
@@ -56,11 +55,11 @@ export default async function AdminPage() {
                   Mapel
                   <input name="mapel" defaultValue={m.mapel ?? ""} maxLength={60} />
                 </label>
-                <div style={{ flex: "0 0 auto" }}>
+                <div className="shrink">
                   <button className="ghost">Simpan</button>
                 </div>
               </form>
-              <div className="row" style={{ marginTop: ".5rem", alignItems: "start" }}>
+              <div className="row" style={{ alignItems: "start" }}>
                 <div style={{ flex: "1 1 auto" }}>
                   <ResetTokenButton id={m.id} />
                 </div>

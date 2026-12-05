@@ -24,19 +24,19 @@ export default async function MemberPortfolio({ params }: { params: Promise<{ id
 
   return (
     <>
-      <p><Link href="/portofolio">← Semua portofolio</Link></p>
-      <div className="card" style={{ display: "flex", gap: "1rem", alignItems: "center", flexWrap: "wrap" }}>
+      <p style={{ marginBottom: "1rem" }}><Link className="mono small" href="/portofolio">← Semua portofolio</Link></p>
+      <div className="card glow" style={{ display: "flex", gap: "1.5rem", alignItems: "center", flexWrap: "wrap", padding: "1.75rem" }}>
         <Avatar name={m.name} url={m.photo_url} large />
         <div style={{ flex: 1, minWidth: 200 }}>
-          <h1>{m.name}</h1>
-          <p className="muted small">
+          <p className="label">
             Kelas 7B{m.role !== "anggota" ? ` · ${ROLES[m.role]}${m.mapel ? ` ${m.mapel}` : ""}` : ""}
           </p>
-          {m.bio ? <p style={{ whiteSpace: "pre-wrap" }}>{m.bio}</p> : <p className="muted">Belum ada bio.</p>}
-          {me?.id === id && <Link href="/profil">Edit profil & tambah karya →</Link>}
+          <h1 className="title" style={{ margin: ".3rem 0 .6rem" }}>{m.name}</h1>
+          {m.bio ? <p style={{ whiteSpace: "pre-wrap", color: "#c9ccd3" }}>{m.bio}</p> : <p className="empty">Belum ada bio.</p>}
+          {me?.id === id && <Link className="pill ghost sm" style={{ marginTop: ".6rem" }} href="/profil">Edit profil & tambah karya</Link>}
         </div>
       </div>
-      <h2>Karya</h2>
+      <h2 className="section-title">Karya <em>{m.name.split(" ")[0]}</em></h2>
       <PortfolioList items={items} canDelete={canDelete} empty="Belum ada karya." />
     </>
   );

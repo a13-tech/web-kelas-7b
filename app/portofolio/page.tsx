@@ -24,23 +24,28 @@ export default async function PortofolioPage() {
 
   return (
     <>
-      <div className="page-head">
-        <h1>Portofolio Kelas 7B</h1>
-        <p className="muted">Karya dan prestasi kelas kita, plus portofolio tiap murid.</p>
+      <div className="page-head center">
+        <span className="label">Portofolio · {members.length} murid · {classItems.length} karya kelas</span>
+        <h1 className="display">
+          Karya <em>anak 7B</em>,
+          <br />
+          dipajang <em>rapi.</em>
+        </h1>
+        <p className="lead">Prestasi kelas kita, plus halaman pribadi tiap murid.</p>
       </div>
 
-      <h2>Karya & prestasi kelas</h2>
+      <h2 className="section-title">Karya <em>kelas</em></h2>
       {canWrite && <PortfolioForm scope="kelas" />}
       <PortfolioList items={classItems} canDelete={canWrite} empty="Belum ada karya kelas." />
 
-      <h2 style={{ marginTop: "2rem" }}>Murid</h2>
+      <h2 className="section-title">Para <em>murid</em></h2>
       <div className="grid grid-3">
         {members.map((m) => (
-          <Link key={m.id} href={`/portofolio/${m.id}`} className="card person" style={{ marginBottom: 0 }}>
+          <Link key={m.id} href={`/portofolio/${m.id}`} className="card person">
             <Avatar name={m.name} url={m.photo_url} />
             <div>
-              <h3>{m.name}</h3>
-              <div className="small muted">
+              <div className="name">{m.name}</div>
+              <div className="mono muted" style={{ fontSize: ".7rem" }}>
                 {m.role !== "anggota" ? `${ROLES[m.role]} · ` : ""}
                 {m.works} karya
               </div>

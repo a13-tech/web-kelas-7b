@@ -19,19 +19,20 @@ export default async function ProfilPage() {
   return (
     <>
       <div className="page-head">
-        <h1>Profil saya</h1>
-        <p className="muted">
-          {ROLES[me.role]}{me.mapel ? ` · ${me.mapel}` : ""} ·{" "}
-          <Link href={`/portofolio/${me.id}`}>Lihat halaman portofolio publik →</Link>
+        <span className="label">{ROLES[me.role]}{me.mapel ? ` · ${me.mapel}` : ""}</span>
+        <h1 className="title">Profil <em>saya.</em></h1>
+        <p className="lead">
+          Isi bio dan karya kamu. Semuanya tampil di{" "}
+          <Link href={`/portofolio/${me.id}`}>halaman portofolio publik</Link>.
         </p>
       </div>
 
       <div className="card">
-        <h2>Bio & foto</h2>
+        <div className="card-label">Bio & foto</div>
         <form action={updateProfileAction} className="stack">
-          <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
+          <div style={{ display: "flex", gap: "1.25rem", alignItems: "center", flexWrap: "wrap" }}>
             <Avatar name={me.name} url={me.photo_url} large />
-            <label style={{ flex: 1 }}>
+            <label style={{ flex: 1, minWidth: 220 }}>
               Link foto profil (opsional)
               <input name="photo_url" type="url" defaultValue={me.photo_url ?? ""} placeholder="https://.../foto.jpg" />
             </label>
@@ -45,7 +46,7 @@ export default async function ProfilPage() {
         </form>
       </div>
 
-      <h2>Karya saya</h2>
+      <h2 className="section-title">Karya <em>saya</em></h2>
       <PortfolioForm scope="pribadi" />
       <PortfolioList items={items} canDelete empty="Belum ada karya. Yuk tambah yang pertama!" />
     </>
