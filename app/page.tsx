@@ -7,6 +7,9 @@ import { rupiah, sisaHari } from "@/lib/format";
 import { kasSummary, saldoHistory } from "@/lib/kas";
 import SaldoChart from "@/components/SaldoChart";
 import WeekTimeline from "@/components/WeekTimeline";
+import Sparkles from "@/components/Sparkles";
+import Medal from "@/components/Medal";
+import { listAchievements } from "@/lib/prestasi";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +21,14 @@ function Stat({ value, label }: { value: React.ReactNode; label: string }) {
       <div className="label">{label}</div>
     </div>
   );
+}
+
+function greeting() {
+  const h = (new Date().getUTCHours() + 7) % 24; // WIB
+  if (h < 11) return "Selamat pagi";
+  if (h < 15) return "Selamat siang";
+  if (h < 18) return "Selamat sore";
+  return "Selamat malam";
 }
 
 function initials(s: string) {
@@ -36,9 +47,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   const me = await getCurrentMember();
   const { error } = await searchParams;
 
-  const [c] = await db<{ members: number; works: number; active: number; mapel: number }[]>`
+  const [c] = await db<{ members: number; works: number; awards: number; active: number; mapel: number }[]>`
     SELECT (SELECT count(*) FROM members)::int AS members,
-           (SELECT count(*) FROM portfolio_items)::int AS works,
+           (SELECT count(*) FROM portfolio_items WHERE kind = 'karya')::int AS works,
+           (SELECT count(*) FROM portfolio_items WHERE kind = 'prestasi')::int AS awards,
            (SELECT count(*) FROM tasks WHERE deadline >= (now() AT TIME ZONE 'Asia/Jakarta')::date)::int AS active,
            (SELECT count(DISTINCT mapel) FROM tasks)::int AS mapel`;
 
@@ -48,25 +60,27 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
       <section className="hero">
         <div className="hero-side left">
           <Stat value={c.members} label="Anggota kelas" />
-          <Stat value={c.works} label="Karya tercatat" />
+          <Stat value={<span className="gold-text">{c.awards}</span>} label="Prestasi" />
         </div>
         <div className="hero-center">
-          <h1 className="display">
+          <span className="greet-chip"><span className="dot" />{greeting()}, tamu!</span>
+          <h1 className="display sparkle-wrap">
+            <Sparkles />
             Satu kelas, <em>satu</em>
             <br />
             <em>catatan</em> bersama.
           </h1>
           <p className="lead">
-            Tugas dari koordinator, buku kas yang bisa dicek semua orang, dan etalase karya anak 7B.
+            Tugas dari koordinator, buku kas yang bisa dicek semua orang, dan dinding prestasi anak 7B.
           </p>
           <div className="actions">
             <Link className="pill" href="/login">Masuk pakai token</Link>
-            <Link className="pill ghost" href="/portofolio">Lihat portofolio</Link>
+            <Link className="pill ghost" href="/prestasi">Lihat prestasi</Link>
           </div>
         </div>
         <div className="hero-side right">
           <Stat value={c.active} label="Tugas aktif" />
-          <Stat value={c.mapel} label="Mapel tercatat" />
+          <Stat value={c.works} label="Karya tercatat" />
         </div>
       </section>
     );
@@ -81,6 +95,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   const { saldo, masuk, keluar } = await kasSummary();
   const history = await saldoHistory();
   const first = me.name.split(" ")[0];
+  const awards = await listAchievements({ limit: 6 });
 
   return (
     <>
@@ -91,7 +106,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
           <Stat value={week.length} label="Deadline 7 hari" />
         </div>
         <div className="hero-center">
-          <h1 className="display">
+          <span className="greet-chip"><span className="dot" />{greeting()}</span>
+          <h1 className="display sparkle-wrap">
+            <Sparkles />
             Halo, <em>{first}</em>.
           </h1>
           <p className="lead">
@@ -155,6 +172,26 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
           <p className="tl-legend">Kolom biru pertama = hari ini. Kotak biru = ada deadline.</p>
         </div>
       </div>
+
+      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap" }}>
+        <h2 className="section-title">Prestasi <em>terbaru</em></h2>
+        <Link className="mono small" href="/prestasi">Lihat dinding prestasi →</Link>
+      </div>
+      {awards.length === 0 ? (
+        <div className="card"><p className="empty">Belum ada prestasi. Ada yang baru menang lomba? Catat di halaman Prestasi.</p></div>
+      ) : (
+        <div className="ribbon-row">
+          {awards.map((a, i) => (
+            <Link key={a.id} href="/prestasi" className="card mini-achv rise" style={{ color: "var(--text)", animationDelay: `${i * 70}ms` }}>
+              <Medal rank={a.rank} size={46} />
+              <div style={{ minWidth: 0 }}>
+                <div className="t">{a.title}</div>
+                <div className="s">{a.member_name ?? "Kelas 7B"}{a.rank ? ` · ${a.rank}` : ""}{a.level ? ` · ${a.level}` : ""}</div>
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
     </>
   );
 }

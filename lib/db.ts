@@ -78,6 +78,11 @@ CREATE TABLE IF NOT EXISTS portfolio_items (
   created_by  INTEGER REFERENCES members(id) ON DELETE SET NULL,
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Prestasi memakai tabel yang sama dengan karya, dibedakan lewat kolom kind.
+ALTER TABLE portfolio_items ADD COLUMN IF NOT EXISTS kind  TEXT NOT NULL DEFAULT 'karya';
+ALTER TABLE portfolio_items ADD COLUMN IF NOT EXISTS rank  TEXT;
+ALTER TABLE portfolio_items ADD COLUMN IF NOT EXISTS level TEXT;
 `;
 
 /**

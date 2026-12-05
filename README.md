@@ -1,6 +1,6 @@
 # Website Kelas 7B
 
-Website kelas untuk mencatat **tugas**, **buku kas** yang transparan, dan **portofolio** kelas serta tiap murid. Setiap anggota masuk pakai **token** pribadi.
+Website kelas untuk mencatat **tugas**, **buku kas** yang transparan, **prestasi**, dan **portofolio** kelas serta tiap murid. Setiap anggota masuk pakai **token** pribadi.
 
 ## Fitur
 
@@ -8,6 +8,7 @@ Website kelas untuk mencatat **tugas**, **buku kas** yang transparan, dan **port
 |---|---|---|
 | Tugas (`/tugas`) | Semua anggota (login) | Admin, sekretaris, koordinator mapel |
 | Kas (`/kas`) | Semua anggota (login) | Admin, bendahara |
+| Dinding prestasi (`/prestasi`) | Semua orang (publik) | Admin & sekretaris (untuk murid mana pun), murid (prestasinya sendiri) |
 | Portofolio kelas (`/portofolio`) | Semua orang (publik) | Admin, sekretaris |
 | Portofolio murid (`/portofolio/[id]`) | Semua orang (publik) | Murid itu sendiri (lewat `/profil`) |
 | Admin (`/admin`) | Admin | Admin: tambah anggota, atur peran, buat/reset token |

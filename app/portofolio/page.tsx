@@ -13,11 +13,13 @@ export default async function PortofolioPage() {
   const db = await sql();
   const classItems = await db<PortfolioItem[]>`
     SELECT id, title, description, link_url, image_url, date FROM portfolio_items
-    WHERE member_id IS NULL ORDER BY date DESC NULLS LAST, id DESC`;
+    WHERE member_id IS NULL AND kind = 'karya' ORDER BY date DESC NULLS LAST, id DESC`;
   const members = await db<
-    { id: number; name: string; role: Role; photo_url: string | null; bio: string | null; works: number }[]
+    { id: number; name: string; role: Role; photo_url: string | null; bio: string | null; works: number; awards: number }[]
   >`
-    SELECT m.id, m.name, m.role, m.photo_url, m.bio, count(p.id)::int AS works
+    SELECT m.id, m.name, m.role, m.photo_url, m.bio,
+           count(p.id) FILTER (WHERE p.kind = 'karya')::int AS works,
+           count(p.id) FILTER (WHERE p.kind = 'prestasi')::int AS awards
     FROM members m LEFT JOIN portfolio_items p ON p.member_id = m.id
     GROUP BY m.id ORDER BY m.name`;
   const canWrite = !!me && can.writeClassPortfolio(me.role);
@@ -31,7 +33,7 @@ export default async function PortofolioPage() {
           <br />
           dipajang <em>rapi.</em>
         </h1>
-        <p className="lead">Prestasi kelas kita, plus halaman pribadi tiap murid.</p>
+        <p className="lead">Karya kelas kita, plus halaman pribadi tiap murid. Piala dan piagam ada di <Link href="/prestasi">dinding prestasi</Link>.</p>
       </div>
 
       <h2 className="section-title">Karya <em>kelas</em></h2>
@@ -47,7 +49,7 @@ export default async function PortofolioPage() {
               <div className="name">{m.name}</div>
               <div className="mono muted" style={{ fontSize: ".7rem" }}>
                 {m.role !== "anggota" ? `${ROLES[m.role]} · ` : ""}
-                {m.works} karya
+                {m.works} karya{m.awards ? <> · <span className="gold-text">{m.awards} prestasi</span></> : null}
               </div>
             </div>
           </Link>

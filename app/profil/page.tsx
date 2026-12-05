@@ -6,6 +6,9 @@ import { updateProfileAction } from "../actions";
 import Avatar from "@/components/Avatar";
 import PortfolioForm from "@/components/PortfolioForm";
 import PortfolioList, { type PortfolioItem } from "@/components/PortfolioList";
+import AchievementList from "@/components/AchievementList";
+import AchievementForm from "@/components/AchievementForm";
+import { listAchievements } from "@/lib/prestasi";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +17,8 @@ export default async function ProfilPage() {
   const db = await sql();
   const items = await db<PortfolioItem[]>`
     SELECT id, title, description, link_url, image_url, date FROM portfolio_items
-    WHERE member_id = ${me.id} ORDER BY date DESC NULLS LAST, id DESC`;
+    WHERE member_id = ${me.id} AND kind = 'karya' ORDER BY date DESC NULLS LAST, id DESC`;
+  const awards = await listAchievements({ memberId: me.id });
 
   return (
     <>
@@ -45,6 +49,10 @@ export default async function ProfilPage() {
           <div><button>Simpan profil</button></div>
         </form>
       </div>
+
+      <h2 className="section-title">Prestasi <em>saya</em></h2>
+      <AchievementForm />
+      <AchievementList items={awards} showOwner={false} canDelete={() => true} empty="Belum ada prestasi. Menang lomba, dapat piagam, atau jadi peserta terbaik? Catat di sini." />
 
       <h2 className="section-title">Karya <em>saya</em></h2>
       <PortfolioForm scope="pribadi" />

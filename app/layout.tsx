@@ -30,6 +30,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   }
   const links = [
     ...(me ? [{ href: "/tugas", label: "Tugas" }, { href: "/kas", label: "Kas" }] : []),
+    { href: "/prestasi", label: "Prestasi" },
     { href: "/portofolio", label: "Portofolio" },
     ...(me ? [{ href: "/profil", label: "Profil" }] : []),
     ...(me && can.manageMembers(me.role) ? [{ href: "/admin", label: "Admin" }] : []),
@@ -55,7 +56,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </div>
         </nav>
         <main>{children}</main>
-        <footer className="foot mono">Kelas 7B · dibuat bareng-bareng</footer>
+        <footer className="foot mono">Kelas 7B · dibuat bareng-bareng, dengan sayang ✦</footer>
       </body>
     </html>
   );

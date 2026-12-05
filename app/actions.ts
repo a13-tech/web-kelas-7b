@@ -14,6 +14,7 @@ import {
 } from "@/lib/auth";
 import { can, isRole } from "@/lib/roles";
 import { safeUrl, str } from "@/lib/format";
+import { LEVELS, RANKS } from "@/lib/prestasi";
 
 /* ---------- Login / logout ---------- */
 
@@ -172,21 +173,33 @@ export async function updateProfileAction(form: FormData) {
 
 export async function addPortfolioAction(form: FormData) {
   const me = await requireMember();
-  const scope = form.get("scope"); // "kelas" atau "pribadi"
-  if (scope === "kelas" && !can.writeClassPortfolio(me.role)) return;
+  // scope: "kelas" (milik kelas), "pribadi" (milik sendiri), "murid" (admin/sekretaris
+  // mencatat untuk murid lain, misalnya prestasi yang diumumkan guru).
+  const scope = form.get("scope");
+  const kind = form.get("kind") === "prestasi" ? "prestasi" : "karya";
+  let owner: number | null = me.id;
+  if (scope === "kelas") {
+    if (!can.writeClassPortfolio(me.role)) return;
+    owner = null;
+  } else if (scope === "murid") {
+    if (!can.writeClassPortfolio(me.role)) return;
+    const target = Number(form.get("member_id"));
+    owner = target > 0 ? target : null; // kosong = prestasi kelas
+  }
   const title = str(form.get("title"), 150);
   if (!title) return;
   const description = str(form.get("description"), 3000) || null;
   const link = safeUrl(form.get("link_url"));
   const image = safeUrl(form.get("image_url"));
   const date = str(form.get("date"), 10) || null;
-  const owner = scope === "kelas" ? null : me.id;
+  const rankIn = str(form.get("rank"), 40);
+  const levelIn = str(form.get("level"), 40);
+  const rank = kind === "prestasi" && (RANKS as readonly string[]).includes(rankIn) ? rankIn : null;
+  const level = kind === "prestasi" && (LEVELS as readonly string[]).includes(levelIn) ? levelIn : null;
   const db = await sql();
-  await db`INSERT INTO portfolio_items (member_id, title, description, link_url, image_url, date, created_by)
-           VALUES (${owner}, ${title}, ${description}, ${link}, ${image}, ${date}, ${me.id})`;
-  revalidatePath("/portofolio");
-  revalidatePath(`/portofolio/${me.id}`);
-  revalidatePath("/profil");
+  await db`INSERT INTO portfolio_items (member_id, kind, title, description, rank, level, link_url, image_url, date, created_by)
+           VALUES (${owner}, ${kind}, ${title}, ${description}, ${rank}, ${level}, ${link}, ${image}, ${date}, ${me.id})`;
+  revalidatePath("/", "layout");
 }
 
 export async function deletePortfolioAction(form: FormData) {
@@ -199,11 +212,8 @@ export async function deletePortfolioAction(form: FormData) {
   const item = rows[0];
   if (!item) return;
   const allowed =
-    me.role === "admin" ||
-    (item.member_id === null ? can.writeClassPortfolio(me.role) : item.member_id === me.id);
+    can.writeClassPortfolio(me.role) || item.member_id === me.id;
   if (!allowed) return;
   await db`DELETE FROM portfolio_items WHERE id = ${id}`;
-  revalidatePath("/portofolio");
-  if (item.member_id) revalidatePath(`/portofolio/${item.member_id}`);
-  revalidatePath("/profil");
+  revalidatePath("/", "layout");
 }

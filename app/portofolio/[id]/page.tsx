@@ -5,6 +5,9 @@ import { sql } from "@/lib/db";
 import { ROLES, type Role } from "@/lib/roles";
 import Avatar from "@/components/Avatar";
 import PortfolioList, { type PortfolioItem } from "@/components/PortfolioList";
+import AchievementList from "@/components/AchievementList";
+import { listAchievements } from "@/lib/prestasi";
+import { can } from "@/lib/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -18,9 +21,10 @@ export default async function MemberPortfolio({ params }: { params: Promise<{ id
   if (!m) notFound();
   const items = await db<PortfolioItem[]>`
     SELECT id, title, description, link_url, image_url, date FROM portfolio_items
-    WHERE member_id = ${id} ORDER BY date DESC NULLS LAST, id DESC`;
+    WHERE member_id = ${id} AND kind = 'karya' ORDER BY date DESC NULLS LAST, id DESC`;
   const me = await getCurrentMember();
-  const canDelete = !!me && (me.id === id || me.role === "admin");
+  const canDelete = !!me && (me.id === id || can.writeClassPortfolio(me.role));
+  const awards = await listAchievements({ memberId: id });
 
   return (
     <>
@@ -36,6 +40,12 @@ export default async function MemberPortfolio({ params }: { params: Promise<{ id
           {me?.id === id && <Link className="pill ghost sm" style={{ marginTop: ".6rem" }} href="/profil">Edit profil & tambah karya</Link>}
         </div>
       </div>
+      {awards.length > 0 && (
+        <>
+          <h2 className="section-title">Prestasi <em>{m.name.split(" ")[0]}</em></h2>
+          <AchievementList items={awards} showOwner={false} canDelete={() => canDelete} empty="" />
+        </>
+      )}
       <h2 className="section-title">Karya <em>{m.name.split(" ")[0]}</em></h2>
       <PortfolioList items={items} canDelete={canDelete} empty="Belum ada karya." />
     </>
